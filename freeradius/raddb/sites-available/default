@@ -1,0 +1,37 @@
+server default {
+authorize {
+	filter_username
+	preprocess
+	suffix
+
+	eap {
+		ok = return
+	}
+
+	expiration
+	logintime
+
+	Autz-Type New-TLS-Connection {
+		  ok
+	}
+}
+
+authenticate {
+	eap
+}
+
+post-auth {
+	remove_reply_message_if_eap
+
+	Post-Auth-Type REJECT {
+		eap
+		remove_reply_message_if_eap
+	}
+
+	if (EAP-Key-Name && &reply:EAP-Session-Id) {
+		update reply {
+			&EAP-Key-Name := &reply:EAP-Session-Id
+		}
+	}
+}
+}

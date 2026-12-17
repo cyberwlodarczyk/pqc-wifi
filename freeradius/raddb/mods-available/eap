@@ -1,0 +1,20 @@
+eap {
+	default_eap_type = tls
+	timer_expire = 60
+	ignore_unknown_eap_types = no
+	max_sessions = ${max_requests}
+
+	tls-config tls-common {
+		# $INCLUDE ../tls/rsa.conf
+		# $INCLUDE ../tls/ed25519.conf
+		# $INCLUDE ../tls/ecdsa.conf
+		$INCLUDE ../tls/mldsa44.conf
+		# $INCLUDE ../tls/mldsa65.conf
+
+		fragment_size = 2048
+	}
+
+	tls {
+		tls = tls-common
+	}
+}

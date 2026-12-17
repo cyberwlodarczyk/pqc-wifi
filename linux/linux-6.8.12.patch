@@ -1,0 +1,59 @@
+--- include/linux/ieee80211.h
++++ include/linux/ieee80211.h
+@@ -3666,6 +3666,7 @@
+ 	WLAN_EID_DILS = 241,
+ 	WLAN_EID_FRAGMENT = 242,
+ 	WLAN_EID_RSNX = 244,
++	WLAN_EID_JUMBO = 254,
+ 	WLAN_EID_EXTENSION = 255
+ };
+ 
+@@ -4729,13 +4730,21 @@
+ } __packed;
+ 
+ /* element iteration helpers */
+-#define for_each_element(_elem, _data, _datalen)			\
+-	for (_elem = (const struct element *)(_data);			\
+-	     (const u8 *)(_data) + (_datalen) - (const u8 *)_elem >=	\
+-		(int)sizeof(*_elem) &&					\
+-	     (const u8 *)(_data) + (_datalen) - (const u8 *)_elem >=	\
+-		(int)sizeof(*_elem) + _elem->datalen;			\
+-	     _elem = (const struct element *)(_elem->data + _elem->datalen))
++#define for_each_element(_elem, _data, _datalen)	\
++	for (_elem = (const struct element *) (_data);			\
++	     (const u8 *) (_data) + (_datalen) - (const u8 *) _elem >=	\
++		(int) sizeof(*_elem) &&			\
++	     (const u8 *) (_data) + (_datalen) - (const u8 *) _elem >=	\
++		(int) sizeof(*_elem) + (	\
++			_elem->id == WLAN_EID_JUMBO ?	\
++			(1 + (_elem->datalen | ((size_t)_elem->data[0] << 8))) :	\
++			_elem->datalen	\
++		);	\
++	     _elem = (const struct element *) (_elem->data + (	\
++			_elem->id == WLAN_EID_JUMBO ?	\
++			(1 + (_elem->datalen | ((size_t)_elem->data[0] << 8))) :	\
++			_elem->datalen	\
++		)))
+ 
+ #define for_each_element_id(element, _id, data, datalen)		\
+ 	for_each_element(element, data, datalen)			\
+--- net/mac80211/util.c
++++ net/mac80211/util.c
+@@ -3126,7 +3126,16 @@
+ 	size_t pos = offset;
+ 
+ 	while (pos < ielen && ies[pos] != WLAN_EID_VENDOR_SPECIFIC)
+-		pos += 2 + ies[pos + 1];
++	{
++		if (ies[pos] == WLAN_EID_JUMBO)
++		{
++			pos += 3 + (ies[pos + 1] | ((size_t)ies[pos + 2] << 8));
++		}
++		else
++		{
++			pos += 2 + ies[pos + 1];
++		}
++	}
+ 
+ 	return pos;
+ }

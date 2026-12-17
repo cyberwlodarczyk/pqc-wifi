@@ -1,0 +1,36 @@
+--- src/include/tls-h
++++ src/include/tls-h
+@@ -404,6 +404,7 @@
+ 	X509_STORE	*old_x509_store;
+ 	char const	*check_cert_cn;
+ 	char const	*cipher_list;
++	char const *groups_list;
+ 	char const	*cipher_suites;
+ 	bool		cipher_server_preference;
+ 	char const	*check_cert_issuer;
+--- src/main/tls.c
++++ src/main/tls.c
+@@ -1628,6 +1628,7 @@
+ 	{ "allow_expired_crl", FR_CONF_OFFSET(PW_TYPE_BOOLEAN, fr_tls_server_conf_t, allow_expired_crl), NULL },
+ 	{ "check_cert_cn", FR_CONF_OFFSET(PW_TYPE_STRING, fr_tls_server_conf_t, check_cert_cn), NULL },
+ 	{ "cipher_list", FR_CONF_OFFSET(PW_TYPE_STRING, fr_tls_server_conf_t, cipher_list), NULL },
++	{ "groups_list", FR_CONF_OFFSET(PW_TYPE_STRING, fr_tls_server_conf_t, groups_list), NULL },
+ #ifdef TLS1_3_VERSION
+ 	{ "cipher_suites", FR_CONF_OFFSET(PW_TYPE_STRING, fr_tls_server_conf_t, cipher_suites), NULL },
+ #endif
+@@ -4396,6 +4397,15 @@
+ 			return NULL;
+ 		}
+ 	}
++
++	if (conf->groups_list != NULL)
++	{
++		if (SSL_CTX_set1_groups_list(ctx, conf->groups_list) != 1)
++		{
++			tls_error_log(NULL, "Failed setting groups list");
++			return NULL;
++		}
++	}
+ 
+ #ifdef TLS1_3_VERSION
+        if (conf->cipher_suites) {

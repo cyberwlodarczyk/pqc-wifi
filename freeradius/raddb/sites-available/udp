@@ -1,0 +1,16 @@
+listen {
+	ipaddr = 192.168.12.2
+	port = 1812
+	type = auth
+	proto = udp
+	virtual_server = default
+	clients = udp-clients
+}
+
+clients udp-clients {
+	client ap-udp {
+		ipaddr = 192.168.12.1
+		proto = udp
+		secret = foobarbaz
+	}
+}

@@ -1,0 +1,34 @@
+listen {
+	ipaddr = 192.168.12.2
+	port = 2083
+	type = auth
+	proto = tcp
+	virtual_server = default
+	clients = tls-clients
+	nonblock = yes
+
+	limit {
+		max_connections = 16
+		lifetime = 0
+		idle_timeout = 30
+	}
+
+	tls {
+		# $INCLUDE ../tls/rsa.conf
+		# $INCLUDE ../tls/ed25519.conf
+		# $INCLUDE ../tls/ecdsa.conf
+		$INCLUDE ../tls/mldsa44.conf
+		# $INCLUDE ../tls/mldsa65.conf
+
+		fragment_size = 8192
+		require_client_cert = yes
+	}
+}
+
+clients tls-clients {
+	client ap-tls {
+		ipaddr = 192.168.12.1
+		proto = tls
+		secret = radsec
+	}
+}
